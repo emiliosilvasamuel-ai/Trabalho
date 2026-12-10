@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teste do MOVE+</title>
+<style>body{font-family:Segoe UI,Arial,sans-serif;margin:16px;background:#f2f4f9;color:#1a2236}h1{font-size:20px}
+#r div{padding:8px 10px;margin:6px 0;border-radius:8px;background:#fff;border-left:5px solid #94a3b8;word-break:break-word;font-size:14px}
+#r .ok{border-color:#16a34a}#r .er{border-color:#dc2626;background:#fef2f2}button{padding:10px 14px;border:0;border-radius:8px;background:#1F36C7;color:#fff;font-weight:600;margin:4px 4px 4px 0}
+iframe{width:100%;height:420px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;margin-top:10px}</style></head>
+<body><h1>Teste do MOVE+ (tire print desta tela)</h1>
+<div id="r"></div>
+<button type="button" id="limpa">Limpar dados salvos e testar de novo</button>
+<iframe id="f" title="App"></iframe>
+<script>
+const R=document.getElementById('r');
+function L(t,c){const d=document.createElement('div');d.className=c||'';d.textContent=t;R.appendChild(d)}
+L('Navegador: '+navigator.userAgent);
+L('Endereço: '+location.href);
+(async()=>{let nome=null;
+ for(const n of['index.html','index.html.html']){try{const r=await fetch(n,{cache:'no-store'});if(r.ok){const t=await r.text();L('Arquivo "'+n+'" encontrado: '+(t.length/1048576).toFixed(2)+' MB • título: '+((t.match(/<title>([^<]*)/)||[])[1]||'sem título'),'ok');
+   if(!/<\/html>\s*$/i.test(t.trim()))L('ATENÇÃO: o arquivo parece cortado (não termina em </html>). Suba de novo.','er');
+   if(!nome)nome=n}else L('Arquivo "'+n+'": não existe ('+r.status+')')}catch(e){L('Erro ao buscar '+n+': '+e,'er')}}
+ if(!nome){L('Nenhum arquivo do app encontrado neste repositório.','er');return}
+ const f=document.getElementById('f');let erros=0;
+ f.addEventListener('load',()=>{const w=f.contentWindow;
+  try{w.addEventListener('error',e=>{erros++;L('ERRO no app: '+e.message+' (linha '+e.lineno+')','er')});
+   w.addEventListener('unhandledrejection',e=>{erros++;L('ERRO no app: '+(e.reason&&e.reason.message||e.reason),'er')})}catch(e){}
+  setTimeout(()=>{try{const d=w.document,txt=(d.body&&d.body.innerText||'').trim();
+   L(txt?'App carregou. Texto na tela: "'+txt.slice(0,80).replace(/\s+/g,' ')+'…"':'App abriu mas a tela está VAZIA.',txt?'ok':'er');
+   const lu=d.querySelector('#lu');L(lu?'Tela de login encontrada ('+(lu.offsetParent?'visível':'ESCONDIDA')+')':'Tela de login NÃO encontrada',lu&&lu.offsetParent?'ok':'er');
+   if(!erros)L('Nenhum erro de JavaScript capturado.','ok')}catch(e){L('Não consegui ler o app: '+e,'er')}},6000)});
+ /* captura erros desde o início */
+ const r=await fetch(nome,{cache:'no-store'});let h=await r.text();
+ h=h.replace(/<head>/i,'<head><script>addEventListener("error",e=>parent.postMessage({er:e.message+" (linha "+e.lineno+")"},"*"));<\/script>');
+ addEventListener('message',e=>{if(e.data&&e.data.er)L('ERRO no app: '+e.data.er,'er')});
+ f.srcdoc=h})();
+document.getElementById('limpa').addEventListener('click',()=>{try{localStorage.clear();sessionStorage.clear()}catch(e){}
+ try{indexedDB.databases&&indexedDB.databases().then(l=>l.forEach(d=>indexedDB.deleteDatabase(d.name)))}catch(e){}
+ alert('Dados salvos deste site foram limpos. A página vai recarregar.');location.reload()});
+</script></body></html>
